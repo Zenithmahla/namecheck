@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NameCheck</title>
+<meta name="claude:search" content="A practice page for naming organic compounds. It draws a molecule, you type its IUPAC name, and it says which naming rule went wrong and draws the molecule your name really describes. White line drawings on a deep magenta field. Also called an IUPAC nomenclature trainer or organic chemistry naming quiz.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1c0a1a);--ink:light-dark(#2a0a26,#f7e9f3);--soft:light-dark(#6a4a65,#cdb0c7);--field:light-dark(#64104f,#4a0c3b);--deep:light-dark(#4c0a3c,#33072a);--pale:light-dark(#fbeaf4,#2e1229);--line:light-dark(#e6c9dc,#54304c);--acc:#ffb02e;--good:light-dark(#0a6b58,#5fd9bd)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,44px) max(5vw,16px)}.in{max-width:1160px;margin:auto}
+h1,h2,h3,p{margin:0;text-wrap:pretty}h1{font-size:34px;line-height:1.05;font-weight:800;letter-spacing:-.02em}h2{font-size:30px;line-height:1.1;font-weight:800;letter-spacing:-.015em}h3{font-size:19px;line-height:1.25;font-weight:700}
+button,input{font:inherit;color:inherit}button{min-height:44px;border:0;border-radius:8px;padding:0 18px;font-weight:700;cursor:pointer;background:none}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.top{background:var(--field);color:#fff}
+header{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between}
+.tabs{display:flex;flex-wrap:wrap;gap:4px}.tabs button{padding:0 14px;color:#f6d9ec}.tabs button[aria-pressed=true]{background:#fff;color:#4c0a3c}
+.stage{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(18px,3vw,44px);margin-top:20px;align-items:center}
+.draw{position:relative}.draw svg{display:block;width:100%;height:clamp(230px,42vh,400px)}
+svg text{font:700 .36px "Schibsted Grotesk",system-ui,sans-serif;text-anchor:middle;dominant-baseline:central}
+.opts{display:flex;flex-wrap:wrap;gap:4px 18px}.opts label{display:flex;gap:9px;align-items:center;min-height:44px;cursor:pointer}.opts input{width:20px;height:20px;accent-color:var(--acc)}
+form{display:grid;gap:10px}form label{font-weight:700;font-size:20px}
+#name{width:100%;min-height:58px;border:0;border-radius:8px;padding:0 16px;font-size:20px;background:#fff;color:#2a0a26}#name::placeholder{color:#80657a}
+.row{display:flex;flex-wrap:wrap;gap:8px}.go{background:var(--acc);color:#2a0a26}.alt{box-shadow:inset 0 0 0 2px #ffffff80;color:#fff}
+#out{border-radius:8px;padding:16px 18px;background:var(--deep);min-height:148px;display:grid;gap:6px;align-content:start}#out.ok{background:#fff;color:#2a0a26}
+#out h3{font-size:21px}#out p{overflow-wrap:anywhere}#out small{font-size:15px}
+#ghost{margin-top:18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#ghost[hidden]{display:none}#ghost figure{margin:0;background:var(--deep);border-radius:8px;padding:12px}#ghost svg{width:100%;height:170px}figcaption{font-size:15px;overflow-wrap:anywhere}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:clamp(24px,5vw,72px)}
+#slips{display:grid;gap:12px;margin-top:18px}.s{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}.s i{grid-column:1/-1;height:10px;border-radius:5px;background:var(--pale);overflow:hidden}.s b{display:block;height:100%;background:light-dark(#a51d83,#ff9bdc)}
+.muted{color:var(--soft)}.link{padding:0;text-decoration:underline;text-underline-offset:3px;font-weight:500}
+ol{margin:18px 0 0;padding:0;list-style:none}ol li{padding:14px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 24px}ol li:last-child{border-bottom:1px solid var(--line)}ol span{color:var(--soft)}
+.foot{background:var(--pale)}.foot .in{display:grid;gap:10px}.foot p{max-width:70ch}
+@media(max-width:820px){.stage,.two{grid-template-columns:minmax(0,1fr)}.draw svg{height:260px}}
+@media(max-width:520px){ol li{grid-template-columns:minmax(0,1fr)}h1{font-size:30px}}
+</style>
+</head>
+<body>
+<section class="top band"><div class="in">
+  <header><h1>NameCheck</h1>
+    <div class="tabs" id="tabs" role="group" aria-label="What to practise">
+      <button data-s="alkane">Alkanes</button><button data-s="halo">Halogens</button><button data-s="alcohol">Alcohols</button><button data-s="mix">Mixed</button><button data-s="own">Test any name</button>
+    </div></header>
+  <div class="stage">
+    <div><div class="draw" id="draw"></div>
+      <div class="opts"><label><input type="checkbox" id="atoms">Show CH₃ and CH₂</label><label id="chainL"><input type="checkbox" id="chain">Show the parent chain</label></div></div>
+    <div><form id="f" autocomplete="off">
+      <label for="name" id="q">Name this compound</label>
+      <input id="name" placeholder="for example 2-methylbutane" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done">
+      <div class="row"><button class="go">Check</button><button type="button" class="alt" id="show">Show the name</button><button type="button" class="alt" id="next">Next</button></div>
+      <div id="out" aria-live="polite"></div>
+    </form></div>
+  </div>
+  <div id="ghost" hidden></div>
+</div></section>
+
+<section class="band"><div class="in two">
+  <div><h2>Where you slip</h2><p class="muted" id="tally" style="margin-top:8px"></p><div id="slips"></div>
+    <p style="margin-top:12px"><button class="link" id="reset">Clear my record</button></p></div>
+  <div><h2>The rules it checks, in order</h2>
+    <ol>
+      <li><b>The OH sets the ending</b><span>butan-2-ol, not 2-hydroxybutane</span></li>
+      <li><b>Take the longest carbon chain</b><span>3-methylpentane, not 2-ethylbutane</span></li>
+      <li><b>If two chains tie, take the one with more groups</b><span>3-ethyl-2-methylpentane, not 3-(propan-2-yl)pentane</span></li>
+      <li><b>Give the lowest numbers, OH first</b><span>2,2,4-trimethylpentane, not 2,4,4-trimethylpentane</span></li>
+      <li><b>If both ends tie, the alphabet decides</b><span>3-ethyl-4-methylhexane, not 4-ethyl-3-methylhexane</span></li>
+      <li><b>Write groups in alphabetical order</b><span>3-ethyl-2-methylpentane, not 2-methyl-3-ethylpentane</span></li>
+      <li><b>Join repeats with di, tri or tetra</b><span>2,3-dimethylbutane, not 2-methyl-3-methylbutane</span></li>
+    </ol></div>
+</div></section>
+
+<section class="foot band"><div class="in">
+  <h2>What it covers</h2>
+  <p>Open chains with single bonds, with F, Cl, Br, I and OH groups, up to about ten carbons. It does not cover rings, double or triple bonds, other functional groups, or R and S labels.</p>
+  <p>Every answer is worked out by fixed rules in this page. Nothing you type leaves your browser, and no AI model marks your work.</p>
+</div></section>
+<script>
+// NameCheck engine: names, reads, compares and draws open-chain compounds made of
+// single-bonded C with F, Cl, Br, I and OH. No libraries, no network, no AI model.
+const NC = (() => {
+const STEM = ['', 'meth', 'eth', 'prop', 'but', 'pent', 'hex', 'hept', 'oct', 'non', 'dec', 'undec', 'dodec'];
+const MULT = ['', '', 'di', 'tri', 'tetra', 'penta', 'hexa', 'hepta', 'octa'];
+const BIS = ['', '', 'bis', 'tris', 'tetrakis'];
+const HALO = { F: 'fluoro', Cl: 'chloro', Br: 'bromo', I: 'iodo' };
+const VAL = { C: 4, O: 2, F: 1, Cl: 1, Br: 1, I: 1 };
+
+/* ---------- molecules: {el:[symbols], adj:[[neighbours]]}, always a tree ---------- */
+const mol = () => ({ el: [], adj: [] });
+const atom = (m, el, to) => {
+  const i = m.el.push(el) - 1; m.adj.push([]);
+  if (to !== undefined) { m.adj[i].push(to); m.adj[to].push(i); }
+  return i;
+};
+const isC = (m, i) => m.el[i] === 'C';
+const code = (m, i, from) => m.el[i] + '(' + m.adj[i].filter(j => j !== from).map(j => code(m, j, i)).sort().join('') + ')';
+const memo = f => { const w = new WeakMap(); return m => w.get(m) || (w.set(m, f(m)), w.get(m)); };
+const canon = memo(m => m.el.map((_, i) => code(m, i, -1)).sort()[0]); // same string = same molecule; m must be finished
+const count = m => m.el.reduce((o, e) => (o[e] = (o[e] || 0) + 1, o), {});
+const smiles = (m, i = 0, from = -1) => {
+  const k = m.adj[i].filter(j => j !== from).map(j => smiles(m, j, i));
+  return m.el[i] + k.slice(0, -1).map(x => `(${x})`).join('') + (k.at(-1) || '');
+};
+
+/* ---------- naming ---------- */
+const cmp = (a, b) => {                                                 // compares nested number lists
+  if (!Array.isArray(a)) return a - b;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if (a[i] === undefined) return -1; if (b[i] === undefined) return 1;
+    const c = cmp(a[i], b[i]); if (c) return c;
+  }
+  return 0;
+};
+const letters = s => s.replace(/[^a-z]/g, '');
+const alpha = (a, b) => { const x = letters(a), y = letters(b); return x < y ? -1 : x > y ? 1 : a < b ? -1 : a > b ? 1 : 0; };
+const paths = (m, start, from) => {                                     // carbon paths going out from start
+  const out = [[start]];
+  for (const j of m.adj[start]) if (j !== from && isC(m, j)) for (const p of paths(m, j, start)) out.push([start, ...p]);
+  return out;
+};
+const groups = subs => {
+  const g = new Map(); for (const s of subs) g.set(s.name, [...(g.get(s.name) || []), s.loc]);
+  return [...g].map(([name, locs]) => ({ name, locs: locs.sort((a, b) => a - b) })).sort((a, b) => alpha(a.name, b.name));
+};
+const prefix = (gs, noLocs) => gs.map(({ name, locs }) => {
+  const cx = !(name in SIMPLE);         // substituted substituent: brackets, bis/tris
+  const body = (cx ? BIS : MULT)[locs.length] + (cx ? `(${name})` : name);
+  return noLocs ? body : locs.join(',') + '-' + body;
+}).join(noLocs ? '' : '-');
+const subsOn = (m, path, skip) => {
+  const on = new Set(path), out = [];
+  path.forEach((a, i) => m.adj[a].forEach(j => {
+    if (on.has(j) || j === skip) return;
+    if (isC(m, j)) out.push({ loc: i + 1, name: yl(m, j, a), atom: j });
+    else out.push({ loc: i + 1, name: m.el[j] === 'O' ? 'hydroxy' : HALO[m.el[j]], atom: j });
+  }));
+  return out;
+};
+const yl = (m, root, from) => {                                         // name of a branch, attached at root
+  const arms = paths(m, root, from), all = [];
+  for (const p of arms) for (const q of arms) if (p.length === 1 || q.length === 1 || p[1] !== q[1]) all.push([...p.slice(1).reverse(), ...q]);
+  let best;
+  for (const p of all) {
+    const at = p.indexOf(root) + 1, subs = subsOn(m, p, from), g = groups(subs);
+    const key = [-p.length, at, -subs.length, subs.map(s => s.loc).sort((a, b) => a - b), g.flatMap(x => x.locs)];
+    if (!best || cmp(key, best.key) < 0) best = { key, p, at, g };
+  }
+  const { p, at, g } = best;
+  return prefix(g, p.length === 1) + STEM[p.length] + (at === 1 ? 'yl' : `an-${at}-yl`);
+};
+// Every way of naming the molecule: each carbon chain, numbered from each end.
+const candidates = memo(m => {
+  const out = [];
+  m.el.forEach((e, i) => { if (e === 'C') for (const p of paths(m, i, -1)) {
+    let subs = subsOn(m, p);
+    const oh = subs.filter(s => s.name === 'hydroxy').map(s => s.loc).sort((a, b) => a - b);
+    subs = subs.filter(s => s.name !== 'hydroxy');
+    const g = groups(subs), locs = subs.map(s => s.loc).sort((a, b) => a - b);
+    // seniority: most OH on the chain, longest, lowest OH numbers, most branches, lowest numbers, then alphabetical
+    out.push({ path: p, n: p.length, oh, subs, g, locs, key: [-oh.length, -p.length, oh, -subs.length, locs, g.flatMap(x => x.locs)] });
+  } });
+  return out.sort((a, b) => cmp(a.key, b.key));
+});
+const write = c => {
+  const bare = c.n === 1 || (c.n === 2 && c.subs.length + c.oh.length === 1);
+  const pre = prefix(c.g, bare), k = c.oh.length;
+  if (!k) return pre + STEM[c.n] + 'ane';
+  if (k === 1) return pre + STEM[c.n] + (bare ? 'anol' : `an-${c.oh[0]}-ol`);
+  return pre + STEM[c.n] + (bare ? 'ane' : `ane-${c.oh.join(',')}-`) + MULT[k] + 'ol';
+};
+const best = m => { const c = candidates(m)[0]; return { ...c, name: write(c) }; };
+
+/* ---------- reading a typed name ---------- */
+const TRIVIAL = { isopropyl: 'propan-2-yl', isobutyl: '2-methylpropyl', 'sec-butyl': 'butan-2-yl', secbutyl: 'butan-2-yl', 'tert-butyl': '2-methylpropan-2-yl', tertbutyl: '2-methylpropan-2-yl', 't-butyl': '2-methylpropan-2-yl', neopentyl: '2,2-dimethylpropyl' };
+const SIMPLE = { fluoro: 'F', chloro: 'Cl', bromo: 'Br', iodo: 'I', hydroxy: 'O' };
+STEM.slice(1, 11).forEach((s, i) => SIMPLE[s + 'yl'] = i + 1);
+const WORDS = Object.keys(SIMPLE).concat(Object.keys(TRIVIAL));
+const NUMW = { di: 2, bis: 2, tri: 3, tris: 3, tetra: 4, tetrakis: 4, penta: 5, hexa: 6 };
+const err = (rule, title, text) => { throw { err: { rule, title, text } }; };
+const dist = (a, b) => { let r = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { let p = r[0]; r[0] = i; for (let j = 1; j <= b.length; j++) { const t = r[j]; r[j] = Math.min(r[j] + 1, r[j - 1] + 1, p + (a[i - 1] !== b[j - 1])); p = t; } } return r[b.length]; };
+const clean = s => s.toLowerCase().replace(/[‐-―−]/g, '-').replace(/[\[{]/g, '(').replace(/[\]}]/g, ')').replace(/\s*([-,()])\s*/g, '$1').trim();
+const nums = s => s.split(',').map(Number);
+
+const readSub = (word) => {                                            // text of one substituent -> tree description
+  if (word in SIMPLE) { const v = SIMPLE[word]; return typeof v === 'number' ? { n: v, at: 1, subs: [] } : { el: v }; }
+  if (word in TRIVIAL) return { ...readSub(TRIVIAL[word]), trivial: word };
+  const m = word.match(/^(.*?)(undec|dodec|meth|eth|prop|but|pent|hex|hept|oct|non|dec)(yl|an-(\d+)-yl)$/);
+  if (!m) return null;
+  let head = m[1], stem = m[2];
+  const n = STEM.indexOf(stem), r = readPrefix(head, n);
+  return { n, at: m[4] ? +m[4] : 1, subs: r.subs };
+};
+const readPrefix = (s, n, notes = []) => {                             // everything before the parent
+  const subs = [], cites = []; let tail = null;
+  while (s) {
+    if (s[0] === '-') { s = s.slice(1); continue; }
+    if (s[0] === ',') err('writing', 'There is a comma out of place', 'Commas only go between numbers, as in 2,3-dimethyl. Numbers and letters are joined by a hyphen.');
+    let locs = null, m = s.match(/^\d+(?:,\d+)*/);
+    if (m) {
+      locs = nums(m[0]); s = s.slice(m[0].length);
+      if (/^[-. ]\d/.test(s) || /^,/.test(s)) err('writing', 'Separate numbers with commas', 'Numbers next to each other take a comma, as in 2,3-dimethyl. The hyphen only goes between a number and a word.');
+      if (!s || s === '-') { tail = locs; break; }
+      if (s[0] === '-') s = s.slice(1); else if (/^[a-z(]/.test(s)) notes.push('A hyphen goes between a number and a word, as in 2-methyl.');
+    }
+    let word, inner = null, k = 1;
+    const mw = s.match(/^(tetrakis|tris|bis|tetra|penta(?!n)|hexa(?!n)|tri|di)(?=[a-z(])/);
+    if (mw) { k = NUMW[mw[1]]; s = s.slice(mw[1].length); if (s[0] === '-') s = s.slice(1); }
+    if (s[0] === '(') {
+      let d = 0, i = 0; for (; i < s.length; i++) { if (s[i] === '(') d++; if (s[i] === ')' && !--d) break; }
+      if (d) err('writing', 'A bracket is not closed', 'Every opening bracket needs a closing one.');
+      word = s.slice(1, i); s = s.slice(i + 1); inner = readSub(word);
+    } else {
+      const w = WORDS.concat(['propan-2-yl', 'butan-2-yl', 'pentan-2-yl', 'pentan-3-yl']).filter(x => s.startsWith(x)).sort((a, b) => b.length - a.length)[0];
+      if (w) { word = w; s = s.slice(w.length); inner = readSub(w); }
+      else word = s.match(/^[a-z]*/)[0] || s;
+    }
+    if (!inner) {
+      const near = WORDS.map(w => [dist(word.slice(0, w.length + 1), w), w]).sort((a, b) => a[0] - b[0])[0];
+      if (near && near[0] <= 2 && word.length > 3) err('writing', 'Check the spelling', `“${word}” is not a group I know. Did you mean “${near[1]}”?`);
+      err('writing', 'I could not read part of that name', `I got stuck at “${word}”. This trainer knows alkyl groups, fluoro, chloro, bromo, iodo and hydroxy.`);
+    }
+    if (inner.trivial) notes.push(`“${inner.trivial}” is a common name. The systematic one is ${TRIVIAL[inner.trivial]}.`);
+    const label = inner.trivial || word;
+    if (locs && locs.length !== k) {
+      if (k === 1) err('multiplier', `You gave ${locs.length} numbers for one ${label}`, `When the same group appears ${locs.length} times, say so: write ${BIS[locs.length] && /[\d(]/.test(word) ? BIS[locs.length] : MULT[locs.length]} in front of ${label}.`);
+      err('multiplier', `“${mw[1]}” needs ${k} numbers`, `${mw[1]}${label} means ${k} ${label} groups, so it needs ${k} numbers, one for each. Repeat a number if two sit on the same carbon.`);
+    }
+    if (locs && locs.some((x, i) => i && x < locs[i - 1])) notes.push('Write the numbers of one group in rising order, as in 2,3 and not 3,2.');
+    for (let i = 0; i < k; i++) subs.push({ loc: locs ? locs[i] : null, ...inner, label });
+    cites.push({ label, name: inner.trivial ? TRIVIAL[inner.trivial] : word, k });
+  }
+  return { subs, cites, tail, notes };
+};
+const parse = raw => {
+  try {
+    const s = clean(raw), notes = [];
+    if (!s) err('writing', 'Type a name first', 'For example 2-methylbutane.');
+    if (/\s/.test(s)) { if (/(ane|ol)\b.*\s/.test(s)) err('writing', 'Write it as one word', 'These names have no spaces, as in 2-chlorobutane.'); notes.push('These names are written as one word, with no spaces.'); }
+    const t = s.replace(/\s+/g, '');
+    if (/en(e|-|ol)|yn(e|-|ol)|cyclo|oic|al$|one$|amin|ether|phen/.test(t.replace(/pent|hexan|heptan|dec/g, ''))) err('writing', 'That is another family of compound', 'Everything here is an open chain with single bonds only, with halogen atoms or OH groups on it.');
+    const m = t.match(/^(.*)(meth|eth|prop|but|pent|hex|hept|oct|non|dec)(ane|anol|ane?-?(\d+(?:,\d+)*)-?(di|tri|tetra)?ol|ane(di|tri)ol)$/);
+    if (!m) err('writing', 'I could not find the parent chain', 'The name should end in the chain, such as butane, or butan-2-ol when there is an OH.');
+    let [, head, stem, end, ohl, ohm, ohm2] = m;
+    if (stem === 'dec' && /(un|do)$/.test(head)) { stem = head.slice(-2) + stem; head = head.slice(0, -2); }
+    if (stem === 'eth' && head.endsWith('m')) { stem = 'meth'; head = head.slice(0, -1); }
+    const n = STEM.indexOf(stem), r = readPrefix(head, n, notes);
+    let oh = [];
+    if (end !== 'ane') {
+      const k = NUMW[ohm || ohm2] || 1;
+      if (ohl) oh = nums(ohl);
+      else if (r.tail) { oh = r.tail; r.tail = null; notes.push(`The number now goes next to the ending: ${STEM[n]}an-${oh[0]}-ol.`); }
+      else oh = Array(k).fill(null);
+      if (oh.length !== k) err('multiplier', 'The OH count and its numbers do not match', `You wrote ${oh.length} number${oh.length > 1 ? 's' : ''} for ${k} OH group${k > 1 ? 's' : ''}. Two OH groups end in “diol”, with two numbers.`);
+      if (k === 1 && /ane-/.test(end)) notes.push(`Drop the “e” before “ol”: ${STEM[n]}an-${oh[0]}-ol.`);
+    }
+    if (r.tail) err('writing', 'A number has no group after it', 'Each number must point to a group, as in 2-methyl.');
+    const total = r.subs.length + oh.length, may = n === 1 || (n === 2 && total === 1);
+    const fix = (x, what) => { if (x !== null) return x; if (may || (n === 2 && what === 'OH')) return 1;
+      if (n === 3 && total === 1 && what === 'methyl') { return 2; }
+      err('position', `Where is the ${what}?`, `Give the number of the carbon that carries it. On a chain of ${n} carbons there is more than one place it could be.`); };
+    oh = oh.map(x => fix(x, 'OH')); r.subs.forEach(x => x.loc = fix(x.loc, x.label));
+    // build it
+    const g = mol(), chain = [atom(g, 'C')];
+    for (let i = 1; i < n; i++) chain.push(atom(g, 'C', chain[i - 1]));
+    const hang = (base, list) => list.forEach(x => {
+      if (x.loc < 1 || x.loc > base.length) err('position', `There is no carbon ${x.loc} on this chain`, `${base === chain ? `“${stem}” is a chain of ${base.length} carbon${base.length > 1 ? 's' : ''}` : 'That branch is shorter'}, so the numbers stop at ${base.length}.`);
+      const to = base[x.loc - 1];
+      if (x.el) atom(g, x.el, to);
+      else { // branch chain, joined at carbon x.at
+        const b = []; b[x.at - 1] = atom(g, 'C', to);
+        for (let i = x.at - 2; i >= 0; i--) b[i] = atom(g, 'C', b[i + 1]);
+        for (let i = x.at; i < x.n; i++) b[i] = atom(g, 'C', b[i - 1]);
+        x.subs.forEach(y => { if (y.loc === null) y.loc = 1; }); hang(b, x.subs);
+      }
+    });
+    hang(chain, r.subs); oh.forEach(l => hang(chain, [{ loc: l, el: 'O' }]));
+    const bad = g.adj.findIndex((a, i) => a.length > VAL[g.el[i]]);
+    if (bad >= 0) { const at = chain.indexOf(bad) + 1; err('position', at ? `Carbon ${at} would have ${g.adj[bad].length} bonds` : 'A carbon would have five bonds', 'Carbon makes four bonds. Count again how many groups sit on that carbon.'); }
+    return { m: g, chain, n, stem, oh: oh.sort((a, b) => a - b), subs: r.subs, cites: r.cites, notes: [...new Set(notes)] };
+  } catch (e) { if (e && e.err) return e; throw e; }
+};
+
+/* ---------- comparing the typed name with the drawing ---------- */
+const plural = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
+const EL = { C: 'carbon', F: 'fluorine', Cl: 'chlorine', Br: 'bromine', I: 'iodine', O: 'OH group' };
+const same = (a, b) => cmp(a, b) === 0;
+const check = (target, raw) => {
+  const p = parse(raw); if (p.err) return { ok: false, ...p.err };
+  const cs = candidates(target), top = cs.filter(c => same(c.key, cs[0].key)), b = top[0], name = write(b);
+  const hydroxy = p.subs.filter(s => s.el === 'O').length;
+  const locs = p.subs.filter(s => s.el !== 'O').map(s => s.loc).sort((x, y) => x - y);
+  const base = { parsed: p, name };
+  const no = (rule, title, text, more) => ({ ok: false, ...base, rule, title, text, sameMol: true, ...more });
+
+  if (canon(p.m) !== canon(target)) {
+    const x = count(p.m), y = count(target), diff = [...new Set([...Object.keys(x), ...Object.keys(y)])].filter(e => (x[e] || 0) !== (y[e] || 0));
+    const bad = (rule, title, text) => no(rule, title, text, { sameMol: false });
+    if (diff.length) {
+      const e = diff.includes('C') && diff.length === 1 ? 'C' : diff.find(d => d !== 'C');
+      if (e === 'C') return bad('count', `Count the carbons again`, `Your name has ${plural(x.C, 'carbon')} in total. The drawing has ${y.C}. Every corner and every line end is a carbon.`);
+      return bad('count', `Check the ${EL[e]}${e === 'O' ? 's' : ' atoms'}`, `Your name has ${x[e] || 'no'} ${e === 'O' ? 'OH group' : EL[e] + ' atom'}${x[e] === 1 ? '' : 's'}. The drawing has ${y[e] || 'none'}.`);
+    }
+    const mine = p.subs.filter(s => s.el !== 'O').map(s => s.trivial ? TRIVIAL[s.trivial] : s.label), key = l => [...l].sort().join();
+    if (p.n === b.n && !hydroxy && p.oh.length === b.oh.length && key(mine) === key(b.subs.map(s => s.name))) {
+      // right pieces, wrong places: was one end used for some groups and the other end for the rest?
+      const all = [...p.subs.map((s, i) => [mine[i], s.loc]), ...p.oh.map(l => ['oh', l])];
+      const flip = l => b.n + 1 - l;
+      const real = [...b.subs.map(s => [s.name, s.loc]), ...b.oh.map(l => ['oh', l])];
+      const tag = ([a, l]) => a + l;
+      const mixed = [...Array(2 ** all.length).keys()].some(bits => bits && bits !== 2 ** all.length - 1 &&
+        all.map(([a, l], i) => tag([a, bits >> i & 1 ? flip(l) : l])).sort().join() === real.map(tag).sort().join());
+      if (mixed && all.length > 1) return bad('mixed', 'You counted from both ends', 'Each number is right from one end of the chain, but not from the same end. Pick one end, number the chain once, and read every group off that numbering.');
+      return bad('position', 'Right pieces, wrong places', 'You found the correct chain and groups. At least one group sits on a different carbon. Put your finger on carbon 1 and count along to each group.');
+    }
+    return bad('position', 'That name is a different molecule', 'It has the same atoms, joined in another way, so it is an isomer. Compare the two drawings.');
+  }
+
+  // Same molecule. Is it the preferred name?
+  const right = top.find(c => c.n === p.n && same(c.oh, p.oh) && same(c.locs, locs));
+  if (hydroxy) return no('suffix', 'The OH belongs in the ending', 'An OH group outranks alkyl groups and halogens, so it is not written as hydroxy here. Change the ending of the chain name to “ol” and give the OH its number there.');
+  if (p.n < b.n && p.oh.length === b.oh.length) return no('chain', 'There is a longer chain', `Your parent chain has ${plural(p.n, 'carbon')}. A longer one runs through this molecule. It can turn corners, so do not just read along the straight part.`);
+  if (p.oh.length === b.oh.length && !same(p.oh, b.oh) && p.n === b.n) return no('numbering', 'Number from the other end', `The OH group decides the direction before anything else. You have it on carbon ${p.oh.join(' and ')}, and from the other end it gets a lower number.`);
+  if (p.n === b.n && p.subs.length < b.subs.length) return no('chain', 'Right length, but another chain is preferred', `Two chains of ${p.n} carbons run through this molecule. Take the one with more groups on it. That also keeps each branch simple.`);
+  if (p.n === b.n && !same(locs, b.locs)) {
+    const i = locs.findIndex((l, j) => l !== b.locs[j]);
+    return no('numbering', 'Number from the other end', `Your numbers in order are ${locs.join(', ')}. From the other end the set is lower at the ${['first', 'second', 'third', 'fourth', 'fifth'][i] || 'next'} place, and the first difference decides.`);
+  }
+  const names = p.cites.map(c => c.name);
+  const mineG = groups(p.subs.map(s => ({ name: s.trivial ? TRIVIAL[s.trivial] : s.label, loc: s.loc }))).flatMap(x => x.locs);
+  if (new Set(names).size < names.length) return no('multiplier', 'Join the repeated groups', 'The same group appears more than once. Write it once, with all its numbers, and di, tri or tetra in front.');
+  if (right && !top.some(c => same(c.g.flatMap(x => x.locs), mineG)) && p.cites.length > 1)
+    return no('numbering', 'A tie: the alphabet decides', 'Both ends give the same set of numbers. In a tie, the group that comes first in the alphabet gets the lower number.');
+  const sorted = [...names].sort(alpha);
+  const typed = p.cites.map(c => c.label);                              // isopropyl may be filed under i
+  if (names.join() !== sorted.join() && typed.join() !== [...typed].sort(alpha).join()) {
+    const i = names.findIndex((x, j) => x !== sorted[j]);
+    return no('order', 'Put the groups in alphabetical order', `${sorted[i][0].toUpperCase() + sorted[i].slice(1)} comes before ${names[i]}. The order in the name follows the alphabet, not the numbers, and di, tri and tetra do not count.`);
+  }
+  return { ok: true, ...base, notes: p.notes };
+};
+
+/* ---------- layout ---------- */
+const layout = (m, spine, rnd = Math.random) => {
+  const R = Math.PI / 180, cross = (a, b, c, d) => { const f = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return f(a, b, c) * f(a, b, d) < 0 && f(c, d, a) * f(c, d, b) < 0; };
+  for (let t = 0; t < 300; t++) {
+    const P = []; const on = new Set(spine);
+    const go = (i, from, dir, turn) => {
+      const kids = m.adj[i].filter(j => j !== from), next = on.has(i) ? kids.find(j => on.has(j)) : undefined;
+      const rest = kids.filter(j => j !== next).sort(() => rnd() - .5);
+      const put = (j, a, tn) => { P[j] = [P[i][0] + Math.cos(a * R), P[i][1] + Math.sin(a * R)]; go(j, i, a, tn); };
+      if (next !== undefined) {
+        put(next, dir + 60 * turn, -turn);
+        const a = from === -1 ? [[-60], [-60, 0].map(x => x - 30), [-150, -90, -30]][rest.length - 1] || [] : rest.length === 1 ? [-60] : [-20, -100];
+        rest.forEach((j, k) => put(j, dir + a[k] * turn, rnd() < .5 ? 1 : -1));
+      } else {
+        const s = rnd() < .5 ? 1 : -1, a = [[60 * (on.has(i) ? turn : s)], [60, -60], [0, 80, -80], [0, 90, 180, -90]][rest.length - 1] || [];
+        rest.forEach((j, k) => put(j, dir + a[k], rnd() < .5 ? 1 : -1));
+      }
+    };
+    P[spine[0]] = [0, 0]; go(spine[0], -1, spine.length > 1 ? 30 : 0, -1);
+    let ok = true;
+    for (let i = 0; i < P.length && ok; i++) for (let j = i + 1; j < P.length; j++) if (Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]) < (m.adj[i].includes(j) ? .5 : .82)) { ok = false; break; }
+    if (ok) { const B = []; m.adj.forEach((a, i) => a.forEach(j => j > i && B.push([i, j]))); ok = !B.some(([a, b], x) => B.some(([c, d], y) => y > x && new Set([a, b, c, d]).size === 4 && cross(P[a], P[b], P[c], P[d]))); }
+    if (ok) return P;
+  }
+  return null;
+};
+
+/* ---------- questions ---------- */
+const SETS = { alkane: ['C'], halo: ['C', 'X'], alcohol: ['C', 'O'], mix: ['C', 'X', 'O'] };
+const pick = (a, r) => a[Math.floor(r() * a.length)];
+const make = (set, rnd = Math.random) => {
+  for (let t = 0; t < 2000; t++) {
+    const m = mol(), n = 4 + Math.floor(rnd() * 4), sp = [atom(m, 'C')];
+    for (let i = 1; i < n; i++) sp.push(atom(m, 'C', sp[i - 1]));
+    const add = (i, el) => m.adj[i].length < VAL[m.el[i]] ? atom(m, el, i) : null;
+    const branch = 1 + Math.floor(rnd() * 3) - (set === 'alkane' ? 0 : rnd() < .5 ? 1 : 0);
+    for (let i = 0; i < branch; i++) { let a = add(sp[1 + Math.floor(rnd() * (n - 2))], 'C'); if (a !== null && rnd() < .35) { a = add(a, 'C'); if (a !== null && rnd() < .2) add(a, 'C'); } }
+    if (SETS[set].includes('X')) for (let i = 0, k = 1 + Math.floor(rnd() * 2); i < k; i++) add(pick(sp, rnd), pick(['F', 'Cl', 'Cl', 'Br', 'Br', 'I'], rnd));
+    if (SETS[set].includes('O')) add(pick(sp, rnd), 'O');
+    const cs = m.el.filter(e => e === 'C').length, b = best(m), e = count(m);
+    if (cs > 10 || b.subs.length < 1 || b.subs.length > 4 || b.subs.some(s => /\d|\(/.test(s.name) || !(s.name in SIMPLE))) continue;
+    if (SETS[set].includes('O') !== b.oh.length > 0 || SETS[set].includes('X') !== !!(e.F || e.Cl || e.Br || e.I)) continue;
+    const P = layout(m, sp, rnd); if (!P) continue;
+    return { m, P, spine: sp, ...traits(m, sp, b), name: b.name };
+  }
+};
+const traits = (m, spine, b) => {                                      // which rules does this molecule test?
+  const on = new Set(spine), rev = b.locs.map(l => b.n + 1 - l).sort((x, y) => x - y), t = [];
+  if (!b.path.every(a => on.has(a))) t.push('chain');
+  if (!same(rev, b.locs) || (b.oh.length && !same(b.oh.map(l => b.n + 1 - l), b.oh))) t.push('numbering');
+  if (b.g.length > 1) t.push('order');
+  if (b.g.some(g => g.locs.length > 1)) t.push('multiplier');
+  if (b.subs.length + b.oh.length > 1) t.push('mixed', 'position');
+  if (b.oh.length) t.push('suffix');
+  return { traits: t, answer: b };
+};
+return { mol, atom, canon, smiles, candidates, best, write, parse, check, layout, make, count, traits };
+})();
+if (typeof module !== 'undefined') module.exports = NC;
+
+</script>
+<script>
+{
+const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
+const RULE = { chain: 'Choosing the parent chain', numbering: 'Numbering from the right end', mixed: 'Counting from both ends', position: 'Placing groups', count: 'Counting atoms', order: 'Alphabetical order', multiplier: 'Using di and tri', suffix: 'Using the -ol ending', writing: 'Writing and punctuation' };
+const KEY = 'namecheck-1';
+let st = { set: 'alkane', q: null, typed: '', tried: 0, done: false, last: null, rec: { right: 0, first: 0, seen: 0, slips: {} } };
+try { const r = JSON.parse(localStorage.getItem(KEY)); if (r && r.slips) st.rec = { ...st.rec, ...r }; } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st.rec)); } catch {} };
+const sub = n => n > 1 ? '₀₁₂₃₄'[n] : '';
+
+const svg = (m, P, o = {}) => {
+  if (!P) return '<p>This one is too crowded to draw.</p>';
+  const xs = P.map(p => p[0]), ys = P.map(p => p[1]), pad = o.atoms || m.el.some(e => e !== 'C') ? .85 : .55;
+  const x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad, w = Math.max(...xs) - x0 + pad, h = Math.max(...ys) - y0 + pad;
+  const W = Math.max(w, 4.6), H = Math.max(h, 2.4), on = new Set(o.chain || []);
+  const lab = (i) => {
+    const e = m.el[i], left = m.adj[i].length === 1 && P[m.adj[i][0]][0] > P[i][0] + .2;
+    if (e === 'O') return left ? 'HO' : 'OH'; if (e !== 'C') return e; if (!o.atoms) return '';
+    const n = 4 - m.adj[i].length; return n ? (left ? `H${sub(n)}C` : `CH${sub(n)}`) : 'C';
+  };
+  const R = i => { const t = lab(i); return t ? .2 + .055 * t.length : 0; };
+  let s = '';
+  m.adj.forEach((a, i) => a.forEach(j => { if (j < i) return;
+    const dx = P[j][0] - P[i][0], dy = P[j][1] - P[i][1], d = Math.hypot(dx, dy), a1 = R(i) / d, a2 = 1 - R(j) / d, hot = on.has(i) && on.has(j);
+    s += `<line x1="${P[i][0] + dx * a1}" y1="${P[i][1] + dy * a1}" x2="${P[i][0] + dx * a2}" y2="${P[i][1] + dy * a2}" stroke="${hot ? '#ffb02e' : '#fff'}" stroke-width="${hot ? .11 : .065}" stroke-linecap="round"/>`; }));
+  P.forEach((p, i) => { const t = lab(i); if (t) s += `<text x="${p[0]}" y="${p[1]}" fill="${m.el[i] === 'C' ? '#fff' : '#ffd9f2'}"${t.length > 2 ? ' style="font-size:.31px"' : ''}>${t}</text>`; });
+  if (o.chain) o.chain.forEach((a, k) => { // number each chain carbon in the widest gap between its bonds
+    const an = m.adj[a].map(j => Math.atan2(P[j][1] - P[a][1], P[j][0] - P[a][0])).sort((x, y) => x - y); let g = -1, at = 0;
+    an.forEach((x, i) => { const n = i + 1 < an.length ? an[i + 1] : an[0] + 2 * Math.PI; if (n - x > g) { g = n - x; at = (x + n) / 2; } });
+    const r = o.atoms ? (m.adj[a].length === 1 ? .56 : .42) : .32; s += `<text x="${P[a][0] + Math.cos(at) * r}" y="${P[a][1] + Math.sin(at) * r}" fill="#ffb02e" style="font-size:.29px">${k + 1}</text>`; });
+  return `<svg viewBox="${x0 - (W - w) / 2} ${y0 - (H - h) / 2} ${W} ${H}" role="img" aria-label="${esc(o.alt || 'Structure to name')}">${s}</svg>`;
+};
+const say = (t, p, ok, note) => { $('out').className = ok ? 'ok' : ''; $('out').innerHTML = `<h3>${esc(t)}</h3><p>${esc(p)}</p>` + (note || []).map(n => `<small>${esc(n)}</small>`).join(''); };
+
+const paint = () => {
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === st.set));
+  const own = st.set === 'own', q = st.q;
+  $('q').textContent = own ? 'Type any name to see and check it' : 'Name this compound';
+  $('show').hidden = $('next').hidden = own;
+  $('next').textContent = st.done ? 'Next' : 'Skip';
+  $('draw').innerHTML = q ? svg(q.m, q.P, { atoms: $('atoms').checked, chain: $('chain').checked ? q.answer.path : null }) : '';
+  const L = Object.entries(st.rec.slips).filter(x => RULE[x[0]]).sort((a, b) => b[1] - a[1]), top = L[0]?.[1] || 1;
+  $('slips').innerHTML = L.map(([k, n]) => `<div class="s"><span>${RULE[k]}</span><strong>${+n}</strong><i><b style="width:${n / top * 100}%"></b></i></div>`).join('');
+  $('tally').textContent = st.rec.right ? `${st.rec.right} named correctly, ${st.rec.first} of them on the first try.` + (L.length ? ' New questions lean towards your most common slip.' : '') : L.length ? 'New questions lean towards your most common slip.' : 'Your mistakes are sorted by rule here, so you can see what to revise. Check a name to start.';
+  $('reset').hidden = !L.length && !st.rec.right;
+};
+const ask = () => {
+  const weak = Object.entries(st.rec.slips).sort((a, b) => b[1] - a[1])[0]?.[0], prev = st.q?.name;
+  let list = Array.from({ length: 10 }, () => NC.make(st.set)).filter(q => q && q.name !== prev);
+  const fit = list.filter(q => q.traits.includes(weak));
+  st.q = (fit.length && Math.random() < .7 ? fit : list)[0];
+  st.tried = 0; st.done = false; $('name').value = ''; $('chain').checked = false; $('ghost').hidden = true;
+  say('Take your time', 'If the name is wrong, you will see which rule to look at and can try again.');
+  paint();
+};
+const compare = (r, typed) => {
+  const P = NC.layout(r.parsed.m, r.parsed.chain); if (!P) return;
+  $('ghost').innerHTML = `<figure>${svg(st.q.m, st.q.P, { alt: 'The compound in the question' })}<figcaption>The compound to name</figcaption></figure><figure>${svg(r.parsed.m, P, { chain: r.parsed.chain, alt: 'What your name describes' })}<figcaption>What “${esc(typed)}” describes</figcaption></figure>`;
+  $('ghost').hidden = false;
+};
+const checkIt = () => {
+  const typed = $('name').value.trim(); $('ghost').hidden = true;
+  if (st.set === 'own') return own(typed);
+  const r = NC.check(st.q.m, typed);
+  if (r.ok) {
+    if (!st.done) { st.rec.right++; if (!st.tried) st.rec.first++; st.done = true; save(); }
+    $('chain').checked = true; say('Correct', r.name, true, r.notes);
+  } else {
+    if (typed && !st.done && st.last !== typed) { st.rec.slips[r.rule] = (st.rec.slips[r.rule] || 0) + 1; st.tried++; save(); }
+    st.last = typed;
+    say(r.title, r.text, false, r.sameMol ? ['Your name does describe this molecule. It is just not the preferred one.', ...(r.parsed?.notes || [])] : []);
+    if (r.parsed && !r.sameMol) compare(r, typed);
+  }
+  paint();
+};
+const own = typed => {
+  const p = NC.parse(typed);
+  if (p.err) { st.q = null; say(p.err.title, p.err.text); return paint(); }
+  const b = NC.best(p.m), r = NC.check(p.m, typed), P = NC.layout(p.m, b.path);
+  st.q = { m: p.m, P, answer: b, name: b.name };
+  if (r.ok) say('That name is correct', b.name, true, r.notes); else say(r.title, r.text, false, [`Preferred name: ${b.name}`]);
+  paint();
+};
+$('f').onsubmit = e => { e.preventDefault(); checkIt(); };
+$('next').onclick = () => { ask(); $('name').focus(); };
+$('show').onclick = () => { st.done = true; $('chain').checked = true; $('ghost').hidden = true; say(st.q.name, `The parent chain has ${st.q.answer.n} carbons, numbered on the drawing.`); paint(); };
+$('tabs').onclick = e => { const s = e.target.dataset?.s; if (!s) return; st.set = s; if (s === 'own') { $('chain').checked = true; $('name').value = '2-ethyl-3-methylbutane'; checkIt(); } else ask(); };
+$('atoms').onchange = $('chain').onchange = paint;
+$('reset').onclick = () => { st.rec = { right: 0, first: 0, seen: 0, slips: {} }; save(); paint(); };
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ set: st.set, q: st.q, typed: $('name').value, tried: st.tried, done: st.done }));
+const start = d => { if (d?.q?.m && d.q.P) { Object.assign(st, { set: d.set, q: d.q, tried: d.tried, done: d.done }); $('name').value = d.typed || ''; say('Take your time', 'If the name is wrong, you will see which rule to look at and can try again.'); paint(); } else ask(); };
+hot?.ready ? hot.ready(start) : start(hot?.data);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+const NC=require('./engine.js');const fs=require('fs');
+let seed=7;const rnd=()=>{seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296};
+let bad=0;const T=(c,m)=>{if(!c){bad++;if(bad<40)console.log('FAIL',m)}};
+// textbook names, right as typed
+const good=['2-methylbutane','2,2-dimethylpropane','3-ethyl-2-methylpentane','3-ethyl-4-methylhexane','2,2,4-trimethylpentane','2,3,5-trimethylhexane','3-ethyl-2,2-dimethylpentane','2-bromo-3-methylbutane','1-bromo-2-chloroethane','2-chloro-2-methylpropane','butan-2-ol','2-methylpropan-2-ol','3-methylbutan-1-ol','propane-1,2,3-triol','ethane-1,2-diol','ethanol','methanol','chloroethane','trichloromethane','1-chloropropan-2-ol','4-ethyl-2-methylhexane','2-chloro-3-methylpentane','1-bromo-3-chloropropane','4-propylheptane','5-ethyl-3-methyloctane','4-(propan-2-yl)heptane','3-bromo-2-chloropentane','2-chloroethan-1-ol','1,1-dichloroethane'];
+for(const g of good){const p=NC.parse(g);T(!p.err,g+' parse '+JSON.stringify(p.err));if(p.err)continue;const b=NC.best(p.m);const r=NC.check(p.m,g);T(r.ok,g+' -> '+b.name+' '+r.title);T(b.name===g,g+' writes '+b.name)}
+// [target, typed, rule]
+const wrong=[['3-methylpentane','2-ethylbutane','chain'],['2-methylpentane','4-methylpentane','numbering'],['2,2,4-trimethylpentane','2,4,4-trimethylpentane','numbering'],['3-ethyl-2-methylpentane','2-methyl-3-ethylpentane','order'],['2,3-dimethylbutane','2-methyl-3-methylbutane','multiplier'],['2,3-dimethylbutane','2,3-methylbutane','multiplier'],['2,2-dimethylbutane','2-dimethylbutane','multiplier'],['butan-2-ol','2-hydroxybutane','suffix'],['butan-2-ol','butan-3-ol','numbering'],['3-ethyl-2-methylpentane','3-(propan-2-yl)pentane','chain'],['1-bromo-2-chloroethane','2-bromo-1-chloroethane','numbering'],['2-bromo-4-methylpentane','4-bromo-2-methylpentane','numbering'],['2-chloro-4-methylhexane','2-chloro-3-methylhexane','mixed'],['2-methylhexane','2-methylpentane','count'],['2-methylhexane','3-methylhexane','position'],['2-chlorobutane','2-bromobutane','count'],['2-methylbutane','2-methlybutane','writing'],['2,3-dimethylbutane','2-3-dimethylbutane','writing'],['2-methylbutane','7-methylbutane','position'],['2-methylbutane','2,2,2-trimethylbutane','position'],['2-methylbutane','methylbutane','position'],['2-methylbutane','but-2-ene','writing'],['2-methylbutane','','writing'],['2-methylbutane','hello','writing'],['3-ethylhexane','3-propylpentane','chain'],['3-ethyl-4-methylhexane','4-ethyl-3-methylhexane','numbering']];
+for(const [t,w,rule] of wrong){const r=NC.check(NC.parse(t).m,w);T(!r.ok&&r.rule===rule,`${t} | ${w} => ${r.ok?'OK':r.rule+': '+r.title} (want ${rule})`)}
+for(const [t,w] of [['propan-2-ol','2-propanol'],['2-methylpropan-2-ol','2-methyl-2-propanol'],['2-methylbutane','2-Methyl butane'],['4-(propan-2-yl)heptane','4-isopropylheptane'],['2-methylpropane','methylpropane'],['2,3-dimethylbutane','3,2-dimethylbutane'],['2-methylbutane','2methylbutane'],['4-tert-butylheptane','4-tert-butylheptane']]){const r=NC.check(NC.parse(t).m,w);T(r.ok&&(t.includes('tert')||r.notes.length||t=='2-methylpropane'),`${t} | ${w} => ${r.title}`)}
+// random: every other valid name of the molecule must read back to it, and only the best may pass
+const out=[],tally={};let alt=0;const seen=new Set;
+const S=process.argv[2];seed=S.length*991;for(const set of [S])for(let i=0;i<500;i++){const q=NC.make(set,rnd);if(!q){T(0,'no question '+set);continue}
+ const k=NC.canon(q.m);if(seen.has(k))continue;seen.add(k);out.push(NC.smiles(q.m)+'\t'+q.name);
+ T(NC.check(q.m,q.name).ok,'own name '+q.name);
+ for(const c of NC.candidates(q.m)){ if(c.oh.length<q.answer.oh.length)continue; const w=NC.write(c),r=NC.check(q.m,w);
+  T(!!r.parsed,'unread '+w+' '+r.title);if(!r.parsed)continue;alt++;T(r.ok===(w===q.name),`${q.name} | ${w} => ${r.ok} ${r.title}`);T(r.ok||r.sameMol,'diff mol '+q.name+' | '+w);if(!r.ok)tally[r.rule]=(tally[r.rule]||0)+1;out.push(NC.smiles(q.m)+'\t'+w)}
+ }
+fs.writeFileSync('names-'+S+'.tsv',[...new Set(out)].join('\n'));
+console.log(S,{distinct:seen.size,altNames:alt,tally,lines:new Set(out).size,bad});
