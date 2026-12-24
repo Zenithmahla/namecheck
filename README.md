@@ -2,6 +2,8 @@
 
 NameCheck draws a molecule and asks for its IUPAC name. If the name is wrong, it says which naming rule was broken and lets the student try again. If the name describes a different molecule, it draws both.
 
+**[Try it](https://zenithmahla.github.io/namecheck/)** · [Watch the demo](https://zenithmahla.github.io/namecheck/demo.mp4)
+
 Open `index.html` in a browser to use it. There is nothing to install.
 
 ## What it covers
@@ -28,6 +30,7 @@ Marking follows fixed rules. No AI model is used when the page runs, and nothing
 | `test.js` | Tests, including 26 known mistakes |
 | `verify.py` | Compares names with OPSIN and RDKit |
 | `slides.pdf` | A short presentation about the project |
+| `demo.mp4` | A 69-second demo with captions |
 
 ## Tests
 
