@@ -27,6 +27,7 @@ Marking follows fixed rules. No AI model is used when the page runs, and nothing
 | `build.py` | Puts `engine.js` into `ui.html` to make `index.html` |
 | `test.js` | Tests, including 26 known mistakes |
 | `verify.py` | Compares names with OPSIN and RDKit |
+| `slides.pdf` | A short presentation about the project |
 
 ## Tests
 
